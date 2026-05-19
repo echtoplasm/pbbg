@@ -1,0 +1,19 @@
+name: pbbg
+
+services:
+  app:
+    build:
+      target: final
+    env_file:
+      - .env.staging
+    environment:
+      - GO_ENV=staging
+
+  postgres:
+    env_file:
+      - .env.staging
+
+  caddy:
+    environment:
+      - CADDY_HOST=${CADDY_HOST:-staging.pbbg.local}
+      - CADDY_LOG_LEVEL=WARN

@@ -1,0 +1,23 @@
+name: pbbg
+
+services:
+  app:
+    build:
+      target: dev
+    env_file:
+      - .env.dev
+    volumes:
+      - .:/app
+      - /app/tmp
+    environment:
+      - GO_ENV=development
+
+  postgres:
+    env_file:
+      - .env.dev
+    ports:
+      - "5433:5432"
+
+  redis:
+    ports:
+      - "6379:6379"

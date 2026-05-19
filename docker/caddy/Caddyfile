@@ -1,0 +1,16 @@
+{$CADDY_HOST:localhost} {
+
+  @websockets {
+    header Connection *Upgrade*
+    header Upgrade    websocket
+  }
+  reverse_proxy @websockets app:8080
+
+  reverse_proxy app:8080
+
+  log {
+    output stdout
+    format console
+    level  {$CADDY_LOG_LEVEL:INFO}
+  }
+}

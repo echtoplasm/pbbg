@@ -1,0 +1,20 @@
+# Binaries
+tmp/
+bin/
+ 
+# Env files — commit .env.dev as a template, never real staging/prod secrets
+.env.staging
+.env.prod
+ 
+# Air
+tmp/
+ 
+# OS
+.DS_Store
+Thumbs.db
+ 
+# Editor
+.idea/
+.vscode/
+*.swp
+ 

@@ -1,0 +1,85 @@
+name: pbbg
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/go/Dockerfile
+      target: final
+    restart: unless-stopped
+    environment:
+      - PBBG_ENV=${PBBG_ENV:-dev}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - pbbg_internal
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - CADDY_HOST=${CADDY_HOST:-localhost}
+      - CADDY_LOG_LEVEL=${CADDY_LOG_LEVEL:-INFO}
+    depends_on:
+      - app
+    networks:
+      - pbbg_internal
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB:-pbbg}
+      POSTGRES_USER:     ${POSTGRES_USER:-pbbg}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pbbg} -d ${POSTGRES_DB:-pbbg}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pbbg_internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --appendonly
+      - yes
+      - --appendfsync
+      - everysec    
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - pbbg_internal
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  pbbg_internal:
+    driver: bridge
